@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background-color: #060B14;
+    color: #E6EDF3;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0; padding: 0;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0D1117; }
+  ::-webkit-scrollbar-thumb { background: #30363D; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #484F58; }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-navy-800 border border-navy-600 rounded-xl backdrop-blur-sm;
+  }
+  .btn-primary {
+    @apply bg-cyan text-navy-950 font-mono font-bold text-xs tracking-widest px-4 py-2.5 rounded-lg
+           hover:brightness-110 active:scale-[0.98] transition-all duration-150 cursor-pointer
+           disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-success {
+    @apply bg-emerald text-navy-950 font-mono font-bold text-xs tracking-widest px-4 py-2.5 rounded-lg
+           hover:brightness-110 active:scale-[0.98] transition-all duration-150 cursor-pointer
+           disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-warning {
+    @apply bg-amber text-navy-950 font-mono font-bold text-xs tracking-widest px-4 py-2.5 rounded-lg
+           hover:brightness-110 active:scale-[0.98] transition-all duration-150 cursor-pointer
+           disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-danger {
+    @apply bg-coral text-navy-950 font-mono font-bold text-xs tracking-widest px-4 py-2.5 rounded-lg
+           hover:brightness-110 active:scale-[0.98] transition-all duration-150 cursor-pointer;
+  }
+  .label-micro {
+    @apply text-[10px] font-mono font-bold tracking-[0.15em] text-muted uppercase;
+  }
+  .metric-value {
+    @apply font-mono font-bold text-ice;
+  }
+}

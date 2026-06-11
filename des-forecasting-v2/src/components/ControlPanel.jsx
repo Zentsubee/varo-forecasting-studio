@@ -1,6 +1,8 @@
-import { useRef } from 'react';
-import { Upload, Zap, Download, RotateCcw, Minus, Plus, CheckCircle, AlertTriangle, XCircle, Info } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Upload, Zap, Download, RotateCcw, Minus, Plus, CheckCircle, AlertTriangle, XCircle, Info, PenLine } from 'lucide-react';
 import CSVGuide from './CSVGuide';
+import ManualInputPanel from './ManualInputPanel';
+import { useManualInput } from '../hooks/useManualInput';
 import { fmt } from '../utils/formatters';
 
 function MetricChip({ label, value, color }) {
@@ -18,11 +20,11 @@ function SuitabilityBadge({ suitability, onReview }) {
   if (!suitability) return null;
 
   const config = {
-    good:    { icon: CheckCircle,  color: '#3FB950', bg: 'bg-emerald/10 border-emerald/30', label: 'Suitable for DES' },
-    warning: { icon: AlertTriangle, color: '#E3B341', bg: 'bg-amber/10 border-amber/30',   label: 'Use with Caution' },
-    error:   { icon: XCircle,      color: '#F78166', bg: 'bg-coral/10 border-coral/30',    label: 'Not Recommended' },
+    good:    { icon: CheckCircle,   color: '#3FB950', bg: 'bg-emerald/10 border-emerald/30', label: 'Suitable for DES' },
+    warning: { icon: AlertTriangle, color: '#E3B341', bg: 'bg-amber/10 border-amber/30',    label: 'Use with Caution' },
+    error:   { icon: XCircle,       color: '#F78166', bg: 'bg-coral/10 border-coral/30',    label: 'Not Recommended' },
   };
-  const cfg = config[suitability.level] ?? config.warning;
+  const cfg  = config[suitability.level] ?? config.warning;
   const Icon = cfg.icon;
 
   return (
@@ -53,11 +55,15 @@ export default function ControlPanel({
   status,
   suitability,
   loadFile,
+  loadManual,
   runAnalysis,
   reset,
   exportCSV,
 }) {
   const fileRef = useRef();
+  const [inputMode, setInputMode] = useState('csv'); // 'csv' | 'manual'
+
+  const manual = useManualInput();
 
   const handleChange = (e) => {
     const f = e.target.files[0];
@@ -69,6 +75,11 @@ export default function ControlPanel({
     e.preventDefault();
     const f = e.dataTransfer.files[0];
     if (f) loadFile(f);
+  };
+
+  const handleLoadManual = () => {
+    const compiled = manual.compile();
+    if (compiled) loadManual(compiled);
   };
 
   const processing = status === 'processing';
@@ -95,50 +106,113 @@ export default function ControlPanel({
           />
         </div>
 
-        {/* CSV Upload */}
+        {/* Input mode toggle */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label className="label-micro">Data Source (CSV)</label>
-            <CSVGuide />
+          <label className="label-micro">Data Source</label>
+          <div className="flex gap-1 bg-navy-900 border border-navy-600 rounded-lg p-1">
+            <button
+              onClick={() => setInputMode('csv')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md
+                text-[10px] font-mono font-bold tracking-wider transition-all
+                ${inputMode === 'csv'
+                  ? 'bg-cyan/20 text-cyan border border-cyan/40'
+                  : 'text-muted hover:text-ice'
+                }`}
+            >
+              <Upload size={10} />
+              UPLOAD CSV
+            </button>
+            <button
+              onClick={() => setInputMode('manual')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md
+                text-[10px] font-mono font-bold tracking-wider transition-all
+                ${inputMode === 'manual'
+                  ? 'bg-cyan/20 text-cyan border border-cyan/40'
+                  : 'text-muted hover:text-ice'
+                }`}
+            >
+              <PenLine size={10} />
+              INPUT MANUAL
+            </button>
           </div>
+        </div>
 
-          <input ref={fileRef} type="file" accept=".csv,.txt" onChange={handleChange} className="hidden" />
+        {/* CSV Upload — tampil hanya jika mode csv */}
+        {inputMode === 'csv' && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="label-micro">CSV File</label>
+              <CSVGuide />
+            </div>
 
-          <div
-            onClick={() => fileRef.current.click()}
-            onDrop={handleDrop}
-            onDragOver={e => e.preventDefault()}
-            className={`
-              relative border-2 border-dashed rounded-lg p-4 text-center cursor-pointer
-              transition-all duration-200 group
-              ${file
-                ? 'border-emerald/50 bg-emerald/5 hover:border-emerald/70'
-                : 'border-navy-600 hover:border-cyan/50 hover:bg-cyan/5'
-              }
-            `}
-          >
-            <Upload size={18} className={`mx-auto mb-1.5 ${file ? 'text-emerald' : 'text-muted group-hover:text-cyan'} transition-colors`} />
-            {file ? (
-              <>
-                <p className="text-[10px] font-mono text-emerald font-bold">✓ {file.name}</p>
-                <p className="text-[9px] font-mono text-muted mt-0.5">{file.rows} rows · Click to replace</p>
-              </>
-            ) : (
-              <>
-                <p className="text-[10px] font-mono text-muted group-hover:text-cyan transition-colors">Click or drag a CSV file here</p>
-                <p className="text-[9px] font-mono text-navy-500 mt-0.5">Format: Year,Value  or  Month,Value</p>
-              </>
+            <input ref={fileRef} type="file" accept=".csv,.txt" onChange={handleChange} className="hidden" />
+
+            <div
+              onClick={() => fileRef.current.click()}
+              onDrop={handleDrop}
+              onDragOver={e => e.preventDefault()}
+              className={`
+                relative border-2 border-dashed rounded-lg p-4 text-center cursor-pointer
+                transition-all duration-200 group
+                ${file && file.name !== 'Input Manual'
+                  ? 'border-emerald/50 bg-emerald/5 hover:border-emerald/70'
+                  : 'border-navy-600 hover:border-cyan/50 hover:bg-cyan/5'
+                }
+              `}
+            >
+              <Upload size={18} className={`mx-auto mb-1.5 ${file && file.name !== 'Input Manual' ? 'text-emerald' : 'text-muted group-hover:text-cyan'} transition-colors`} />
+              {file && file.name !== 'Input Manual' ? (
+                <>
+                  <p className="text-[10px] font-mono text-emerald font-bold">✓ {file.name}</p>
+                  <p className="text-[9px] font-mono text-muted mt-0.5">{file.rows} rows · Click to replace</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[10px] font-mono text-muted group-hover:text-cyan transition-colors">Click or drag a CSV file here</p>
+                  <p className="text-[9px] font-mono text-navy-500 mt-0.5">Format: Year,Value  or  Month,Value</p>
+                </>
+              )}
+            </div>
+
+            {/* Suitability badge */}
+            {suitability && file && file.name !== 'Input Manual' && (
+              <SuitabilityBadge suitability={suitability} onReview={runAnalysis} />
             )}
           </div>
+        )}
 
-          {/* Suitability badge — shown after file loaded */}
-          {suitability && (
-            <SuitabilityBadge
-              suitability={suitability}
-              onReview={runAnalysis}
+        {/* Manual Input — tampil hanya jika mode manual */}
+        {inputMode === 'manual' && (
+          <div className="space-y-1.5">
+            <label className="label-micro">Input Data Manual</label>
+            <ManualInputPanel
+              mode={manual.mode}
+              switchMode={manual.switchMode}
+              rows={manual.rows}
+              updateRow={manual.updateRow}
+              addRow={manual.addRow}
+              removeRow={manual.removeRow}
+              errors={manual.errors}
             />
-          )}
-        </div>
+
+            {/* Tombol muat data manual */}
+            <button
+              onClick={handleLoadManual}
+              className="w-full flex items-center justify-center gap-2 mt-2
+                bg-cyan/10 hover:bg-cyan/20 border border-cyan/40 hover:border-cyan/70
+                text-cyan text-[10px] font-mono font-bold tracking-wider
+                py-2 rounded-lg transition-all"
+            >
+              <Upload size={11} />
+              MUAT DATA INI
+            </button>
+
+            {/* Suitability badge untuk manual */}
+            {suitability && file && file.name === 'Input Manual' && (
+              <SuitabilityBadge suitability={suitability} onReview={runAnalysis} />
+            )}
+          </div>
+        )}
 
         {/* Forecast steps */}
         <div className="space-y-2">

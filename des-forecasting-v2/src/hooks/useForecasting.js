@@ -5,14 +5,14 @@ import { checkDESSuitability } from '../utils/suitabilityCheck';
 
 const INITIAL = {
   status:       'idle',
-  message:      'Upload a CSV file to begin.',
+  message:      'Upload CSV atau input data manual untuk memulai.',
   file:         null,
   rawRows:      null,
   periodLabel:  'Year',
   csvPreview:   '',
   result:       null,
   alphaTable:   [],
-  suitability:  null,   // result from checkDESSuitability
+  suitability:  null,
   showSuitModal: false,
 };
 
@@ -33,19 +33,18 @@ export function useForecasting() {
 
         const lines = text.trim().split('\n').slice(0, 8).join('\n');
 
-        // Run suitability check immediately on load
         const values      = rows.map(r => r.value);
         const suitability = checkDESSuitability(values);
 
         patch({
-          status:       'loaded',
-          message:      `✓ File loaded: ${file.name}  ·  ${rows.length} rows`,
-          file:         { name: file.name, rows: rows.length },
-          rawRows:      rows,
+          status:        'loaded',
+          message:       `✓ File loaded: ${file.name}  ·  ${rows.length} rows`,
+          file:          { name: file.name, rows: rows.length },
+          rawRows:       rows,
           periodLabel,
-          csvPreview:   lines,
-          result:       null,
-          alphaTable:   [],
+          csvPreview:    lines,
+          result:        null,
+          alphaTable:    [],
           suitability,
           showSuitModal: true,
         });
@@ -56,6 +55,32 @@ export function useForecasting() {
     reader.readAsText(file);
   }, []);
 
+  // ── Load Manual Input ─────────────────────────────────────────
+  const loadManual = useCallback(({ rows, periodLabel }) => {
+    try {
+      if (!rows || rows.length < 3) {
+        patch({ status: 'error', message: '⚠ Minimal 3 baris data diperlukan.' });
+        return;
+      }
+      const values      = rows.map(r => r.value);
+      const suitability = checkDESSuitability(values);
+      patch({
+        status:        'loaded',
+        message:       `✓ Data manual dimuat  ·  ${rows.length} baris`,
+        file:          { name: 'Input Manual', rows: rows.length },
+        rawRows:       rows,
+        periodLabel,
+        csvPreview:    rows.slice(0, 8).map(r => `${r.label.padEnd(12)}${r.value}`).join('\n'),
+        result:        null,
+        alphaTable:    [],
+        suitability,
+        showSuitModal: true,
+      });
+    } catch (err) {
+      patch({ status: 'error', message: `Error: ${err.message}` });
+    }
+  }, []);
+
   // ── Dismiss modal ─────────────────────────────────────────────
   const closeSuitModal = useCallback(() => {
     patch({ showSuitModal: false });
@@ -64,7 +89,7 @@ export function useForecasting() {
   // ── Run Analysis (actual computation) ─────────────────────────
   const _doAnalysis = useCallback(() => {
     if (!state.rawRows) {
-      patch({ status: 'error', message: '⚠ Please upload a CSV file first.' });
+      patch({ status: 'error', message: '⚠ Belum ada data. Upload CSV atau input manual terlebih dahulu.' });
       return;
     }
     patch({ status: 'processing', message: 'Optimizing alpha…' });
@@ -114,10 +139,9 @@ export function useForecasting() {
   // ── Run Analysis (with suitability check) ─────────────────────
   const runAnalysis = useCallback(() => {
     if (!state.rawRows) {
-      patch({ status: 'error', message: '⚠ Please upload a CSV file first.' });
+      patch({ status: 'error', message: '⚠ Belum ada data. Upload CSV atau input manual terlebih dahulu.' });
       return;
     }
-    // Re-run suitability and show modal before proceeding
     const values      = state.rawRows.map(r => r.value);
     const suitability = checkDESSuitability(values);
     patch({ suitability, showSuitModal: true });
@@ -131,7 +155,7 @@ export function useForecasting() {
 
   // ── Reset ─────────────────────────────────────────────────────
   const reset = useCallback(() => {
-    setState({ ...INITIAL, message: 'Reset. Upload a CSV file to start.' });
+    setState({ ...INITIAL, message: 'Reset. Upload CSV atau input data manual untuk memulai.' });
   }, []);
 
   // ── Export CSV ───────────────────────────────────────────────
@@ -182,6 +206,7 @@ export function useForecasting() {
     title,
     setTitle,
     loadFile,
+    loadManual,
     runAnalysis,
     confirmAnalysis,
     closeSuitModal,

@@ -253,7 +253,7 @@ export default function ControlPanel({
             className="btn-warning w-full flex items-center justify-center gap-2"
           >
             <Download size={13} />
-            EXPORT TO CSV
+            EXPORT TO EXCEL
           </button>
           <button
             onClick={reset}
